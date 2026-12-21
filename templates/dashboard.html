@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Parcours Python ACO{% endblock %}
+{% block content %}
+<!-- Navbar Bootstrap 5 -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm sticky-top px-3">
+    <div class="container-fluid max-w-1200">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="{{ url_for('dashboard') }}">
+            <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo" width="38" height="38" class="rounded bg-white p-1">
+            <span>Parcours <span class="text-info">ACO</span></span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis px-3 py-2 d-none d-sm-inline-flex align-items-center gap-1">
+                <i class="bi bi-person-circle"></i> <span id="navUserName">{{ user.full_name }}</span>
+            </span>
+            <a href="{{ url_for('logout') }}" class="btn btn-outline-light btn-sm">
+                <i class="bi bi-box-arrow-right me-1"></i>Déconnexion
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+    <!-- Toast de notification dynamique -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="saveToast" class="toast align-items-center text-bg-success border-0" role="alert">
+            <div class="d-flex">
+                <div class="toast-body"><i class="bi bi-check-circle me-2"></i>Parcours recalculé par ACO et profil enregistré !</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cartes KPI -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100 kpi-card border-start border-primary border-4">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-semibold"><i class="bi bi-bar-chart-line me-1"></i>Niveau</div>
+                    <div class="fs-5 fw-bold mt-1" id="kpiLevel">{{ data.profile.level }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100 kpi-card border-start border-info border-4">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-semibold"><i class="bi bi-clock me-1"></i>Budget utilisé</div>
+                    <div class="fs-5 fw-bold mt-1"><span id="kpiHours">{{ data.total_hours }}</span> / <span id="kpiBudget">{{ data.profile.available_hours }}</span> h</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100 kpi-card border-start border-success border-4">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-semibold"><i class="bi bi-journal-check me-1"></i>Leçons proposées</div>
+                    <div class="fs-5 fw-bold mt-1" id="kpiCount">{{ data.included|length }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100 kpi-card border-start border-warning border-4">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-semibold"><i class="bi bi-shield-check me-1"></i>Prérequis respectés</div>
+                    <div class="fs-5 fw-bold mt-1" id="kpiViolations">{{ '100%' if data.prerequisite_violations == 0 else data.prerequisite_violations ~ ' alerte(s)' }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Colonne gauche : Formulaire Profil & Simulation dynamique -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white border-0 pt-4 pb-0 px-4">
+                    <h5 class="fw-bold mb-1"><i class="bi bi-sliders text-primary me-2"></i>Profil de l'étudiant</h5>
+                    <p class="small text-muted mb-0">Modifiez vos paramètres pour recalculer instantanément votre parcours.</p>
+                </div>
+                <div class="card-body p-4">
+                    <form id="profileForm">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Nom complet</label>
+                            <input type="text" class="form-control" id="fullName" value="{{ data.profile.name }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Niveau en Python</label>
+                            <select class="form-select" id="level">
+                                {% for lvl in ['Débutant', 'Intermédiaire', 'Avancé'] %}
+                                <option value="{{ lvl }}" {% if data.profile.level == lvl %}selected{% endif %}>{{ lvl }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold d-flex justify-content-between">
+                                <span>Temps disponible</span>
+                                <span class="badge bg-primary" id="hoursLabel">{{ data.profile.available_hours }} h</span>
+                            </label>
+                            <input type="range" class="form-range" id="availableHours" min="1" max="8" step="0.5" value="{{ data.profile.available_hours }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Objectif</label>
+                            <select class="form-select" id="objective">
+                                {% for obj in ['Apprendre les bases', 'Maîtriser la logique', 'Préparer la POO'] %}
+                                <option value="{{ obj }}" {% if data.profile.objective == obj %}selected{% endif %}>{{ obj }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Notions déjà maîtrisées</label>
+                            <div class="border rounded-3 p-2 bg-light" style="max-height: 170px; overflow-y: auto;">
+                                {% for l in catalog %}
+                                <div class="form-check">
+                                    <input class="form-check-input mastered-cb" type="checkbox" value="{{ l.id }}" id="cb_{{ l.id }}"
+                                           {% if l.id in data.profile.mastered_ids %}checked{% endif %}>
+                                    <label class="form-check-label small" for="cb_{{ l.id }}">{{ l.title }}</label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold py-2" id="runAcoBtn">
+                            <i class="bi bi-magic me-1"></i>Optimiser avec ACO
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Colonne droite : Onglets dynamiques (Parcours, Courbe ACO, Catalogue) -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white border-bottom px-4 pt-3 pb-0">
+                    <ul class="nav nav-tabs card-header-tabs" role="tablist">
+                        <li class="nav-item">
+                            <button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#tabPath" type="button">
+                                <i class="bi bi-signpost-split me-1"></i>Parcours proposé
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tabChart" type="button">
+                                <i class="bi bi-graph-down-arrow me-1"></i>Convergence ACO
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tabCatalog" type="button">
+                                <i class="bi bi-table me-1"></i>Catalogue
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body p-4">
+                    <div class="tab-content">
+                        <!-- Onglet 1 : Parcours -->
+                        <div class="tab-pane fade show active" id="tabPath">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-semibold text-muted">Progression dans votre parcours</span>
+                                <span class="small fw-bold text-primary" id="progressText">0% complété</span>
+                            </div>
+                            <div class="progress mb-4" style="height: 10px;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" id="progressBar" style="width: 0%"></div>
+                            </div>
+
+                            <div id="pathContainer"></div>
+                            <div id="deferredContainer" class="mt-3"></div>
+                            <div class="d-flex justify-content-end mt-3">
+                                <button class="btn btn-outline-secondary btn-sm" id="exportJsonBtn">
+                                    <i class="bi bi-download me-1"></i>Exporter le Certificat
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Onglet 2 : Graphique ACO -->
+                        <div class="tab-pane fade" id="tabChart">
+                            <h6 class="fw-bold mb-1">Évolution du coût de l'algorithme ACO</h6>
+                            <p class="small text-muted mb-3">Plus la courbe descend, plus le parcours trouvé respecte les prérequis et votre niveau.</p>
+                            <canvas id="convergenceChart" height="140"></canvas>
+                        </div>
+
+                        <!-- Onglet 3 : Catalogue -->
+                        <div class="tab-pane fade" id="tabCatalog">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Leçon</th>
+                                            <th>Difficulté</th>
+                                            <th>Durée</th>
+                                            <th>Prérequis</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for l in catalog %}
+                                        <tr>
+                                            <td class="fw-semibold">{{ l.title }}</td>
+                                            <td><span class="badge bg-info-subtle text-info-emphasis">{{ l.difficulty }}/5</span></td>
+                                            <td>{{ l.duration_hours }} h</td>
+                                            <td class="small text-muted">{{ l.prerequisites|join(', ') if l.prerequisites else 'Aucun' }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    window.INITIAL_ACO_DATA = {{ data | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}

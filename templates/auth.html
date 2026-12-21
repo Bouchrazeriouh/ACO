@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Connexion — Parcours Python ACO{% endblock %}
+{% block content %}
+<div class="auth-wrapper d-flex align-items-center justify-content-center min-vh-100 py-5 px-3">
+    <div class="card border-0 shadow-lg auth-card overflow-hidden" style="max-width: 920px; width: 100%;">
+        <div class="row g-0">
+            <!-- Panneau gauche visuel -->
+            <div class="col-md-5 auth-brand d-flex flex-column justify-content-center align-items-center text-white p-4 p-lg-5 text-center">
+                <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo" class="brand-logo mb-3">
+                <h2 class="h4 fw-bold mb-2">Parcours Python ACO</h2>
+                <p class="small opacity-75 mb-4">
+                    Système intelligent et dynamique pour construire votre parcours d'apprentissage Python selon votre niveau, vos prérequis et votre temps disponible.
+                </p>
+                <div class="d-flex flex-wrap gap-2 justify-content-center">
+                    <span class="badge bg-white bg-opacity-10 border border-light border-opacity-25 px-3 py-2">
+                        <i class="bi bi-diagram-3 me-1"></i>Algorithme ACO
+                    </span>
+                    <span class="badge bg-white bg-opacity-10 border border-light border-opacity-25 px-3 py-2">
+                        <i class="bi bi-bootstrap me-1"></i>Bootstrap 5.3
+                    </span>
+                </div>
+            </div>
+
+            <!-- Panneau droit formulaire -->
+            <div class="col-md-7 bg-white p-4 p-lg-5">
+                <ul class="nav nav-pills nav-fill mb-4 bg-light p-1 rounded-3" id="authTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active fw-semibold" id="login-tab" data-bs-toggle="pill" data-bs-target="#login-pane" type="button" role="tab">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Connexion
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-semibold" id="register-tab" data-bs-toggle="pill" data-bs-target="#register-pane" type="button" role="tab">
+                            <i class="bi bi-person-plus me-1"></i>Créer un compte
+                        </button>
+                    </li>
+                </ul>
+
+                <div id="authAlert" class="alert d-none py-2 small" role="alert"></div>
+
+                <div class="tab-content">
+                    <!-- Connexion -->
+                    <div class="tab-pane fade show active" id="login-pane" role="tabpanel">
+                        <form id="loginForm">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small">Adresse email</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
+                                    <input type="email" class="form-control" id="loginEmail" value="etudiant@demo.ma" required>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small">Mot de passe</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
+                                    <input type="password" class="form-control" id="loginPassword" value="python123" required>
+                                </div>
+                            </div>
+                            <div class="alert alert-info py-2 px-3 small mb-3">
+                                <i class="bi bi-info-circle me-1"></i>Compte démo : <strong>etudiant@demo.ma</strong> / <strong>python123</strong>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold shadow-sm" id="loginBtn">
+                                Se connecter <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Inscription -->
+                    <div class="tab-pane fade" id="register-pane" role="tabpanel">
+                        <form id="registerForm">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small">Nom complet</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+                                    <input type="text" class="form-control" id="regName" placeholder="Ex: Salma Benali" required>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small">Adresse email</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
+                                    <input type="email" class="form-control" id="regEmail" placeholder="nom@exemple.ma" required>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small">Mot de passe</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-shield-lock"></i></span>
+                                    <input type="password" class="form-control" id="regPassword" minlength="4" placeholder="Au moins 4 caractères" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100 py-2 fw-semibold shadow-sm">
+                                <i class="bi bi-check-circle me-1"></i>Créer mon compte
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const alertBox = document.getElementById("authAlert");
+function showAlert(msg, type = "danger") {
+    alertBox.className = `alert alert-${type} py-2 small`;
+    alertBox.textContent = msg;
+}
+
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const res = await fetch("/api/login", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            email: document.getElementById("loginEmail").value,
+            password: document.getElementById("loginPassword").value
+        })
+    });
+    const data = await res.json();
+    if (data.ok) {
+        window.location.href = data.redirect;
+    } else {
+        showAlert(data.message, "danger");
+    }
+});
+
+document.getElementById("registerForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const res = await fetch("/api/register", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            full_name: document.getElementById("regName").value,
+            email: document.getElementById("regEmail").value,
+            password: document.getElementById("regPassword").value
+        })
+    });
+    const data = await res.json();
+    if (data.ok) {
+        showAlert(data.message, "success");
+        document.getElementById("login-tab").click();
+    } else {
+        showAlert(data.message, "danger");
+    }
+});
+</script>
+{% endblock %}

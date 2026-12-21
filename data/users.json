@@ -1,0 +1,26 @@
+{
+  "etudiant@demo.ma": {
+    "full_name": "bouchra zeriouh",
+    "password_hash": "deb1f3ced2277e2a$04466c275c9ad711e20322feccc5206ecdc0b59ccd31636d7286bc0e5af69a03",
+    "profile": {
+      "level": "Débutant",
+      "available_hours": 3.5,
+      "objective": "Préparer la POO",
+      "mastered_ids": [
+        "oop"
+      ]
+    }
+  },
+  "bouchrazeriouh20045@gmail.com": {
+    "full_name": "Rim ZERIOUH",
+    "password_hash": "8059b213cf6d59f7$6b5a402000d93ba8413a5a9d0dc5ef67b4bc5e3974656d67c35d0a759bea77cb",
+    "profile": {
+      "level": "Débutant",
+      "available_hours": 5.0,
+      "objective": "Préparer la POO",
+      "mastered_ids": [
+        "vars_cond"
+      ]
+    }
+  }
+}
